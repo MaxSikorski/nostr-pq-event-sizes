@@ -1,0 +1,20 @@
+name: Verify measurements and calculator
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+      - run: npm run build
+      - run: git diff --exit-code -- docs fixtures
+      - name: Check the release page in Chrome
+        run: |
+          google-chrome --headless --no-sandbox --disable-gpu --dump-dom "file://$PWD/docs/index.html" > "$RUNNER_TEMP/calculator-dom.html"
+          grep -F '<strong id="total">66,078</strong>' "$RUNNER_TEMP/calculator-dom.html"
+          grep -F '543 bytes over the size budget.' "$RUNNER_TEMP/calculator-dom.html"
