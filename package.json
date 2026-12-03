@@ -1,9 +1,0 @@
-{
-  "name": "nostr-pq-event-sizes",
-  "version": "0.1.0",
-  "private": true,
-  "type": "module",
-  "description": "Measure compact JSON key-state messages from Nostr proposal 2566.",
-  "engines": { "node": ">=20" },
-  "scripts": { "test": "node --test", "build": "node scripts/build.mjs", "size": "node cli.mjs" }
-}
