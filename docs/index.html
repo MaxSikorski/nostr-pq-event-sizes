@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<script>(function(){var d;try{var s=localStorage.getItem("theme");d=s?s==="dark":matchMedia("(prefers-color-scheme: dark)").matches}catch(e){d=true}document.documentElement.setAttribute("data-theme",d?"dark":"light")})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Nostr PQ · Event size calculator</title>
+<meta name="description" content="Measure a Nostr PR 2566 key-state fixture against a relay message budget.">
+<script>
+if (location.protocol === 'https:') {
+  const font = document.createElement('link');
+  font.rel = 'stylesheet';
+  font.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap';
+  document.head.append(font);
+}
+</script>
+<style>:root {
+    --theme-black: #000000;
+    --theme-dark-gray: #1c1c1e;
+    --theme-light-gray: #f5f5f7;
+    --theme-white: #ffffff;
+
+    --bg-color: var(--theme-black);
+    --text-color: var(--theme-white);
+    --card-bg: rgba(28, 28, 30, 0.7);
+    --card-border: rgba(255, 255, 255, 0.1);
+    --card-hover: rgba(44, 44, 46, 0.8);
+    --btn-bg: var(--theme-white);
+    --btn-text: var(--theme-black);
+    --btn-hover: #e0e0e0;
+    --btn-sec-bg: transparent;
+    --btn-sec-border: var(--theme-white);
+    --btn-sec-text: var(--theme-white);
+    --btn-sec-hover: rgba(255, 255, 255, 0.1);
+    --divider: rgba(255, 255, 255, 0.08);
+    --text-muted: rgba(255, 255, 255, 0.5);
+}
+[data-theme="light"] {
+    --bg-color: var(--theme-light-gray);
+    --text-color: var(--theme-black);
+    --card-bg: rgba(255, 255, 255, 0.7);
+    --card-border: rgba(0, 0, 0, 0.1);
+    --card-hover: rgba(255, 255, 255, 0.9);
+    --btn-bg: var(--theme-black);
+    --btn-text: var(--theme-white);
+    --btn-hover: #333333;
+    --btn-sec-bg: transparent;
+    --btn-sec-border: var(--theme-black);
+    --btn-sec-text: var(--theme-black);
+    --btn-sec-hover: rgba(0, 0, 0, 0.05);
+    --divider: rgba(0, 0, 0, 0.08);
+    --text-muted: rgba(0, 0, 0, 0.5);
+}
+.header-nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    padding: 30px 50px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 100;
+}
+
+.logo {
+    color: var(--text-color);
+    text-decoration: none;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    transition: color 0.5s ease;
+}
+
+.theme-toggle {
+    background: none;
+    border: none;
+    color: var(--text-color);
+    cursor: pointer;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.5s ease;
+}
+
+@media (max-width: 768px) {
+    .header-nav { padding: 20px; }
+}
+html { scroll-behavior: smooth; }
+
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+}
+* { box-sizing:border-box }
+body { margin:0; background:var(--bg-color); color:var(--text-color); font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; -webkit-font-smoothing:antialiased; transition:background-color .5s ease,color .5s ease }
+:root { color-scheme:dark } [data-theme="light"] { color-scheme:light }
+.header-nav { pointer-events:none }
+.header-nav>* { pointer-events:auto }
+.logo,.theme-toggle { position:relative; display:inline-flex; align-items:center; min-height:44px }
+.theme-toggle { min-width:44px }
+.theme-toggle svg { width:22px;height:22px }
+main { max-width:692px; margin:auto; padding:clamp(108px,15vh,164px) 28px 50px }
+.intro { margin:0 0 32px }
+.source { font-size:.78rem; letter-spacing:.04em; font-weight:600; text-underline-offset:4px }
+a { color:inherit }
+h1 { font-size:clamp(2.5rem,5vw,4rem); line-height:1.03; margin:18px 0; letter-spacing:-.055em }
+h2 { font-size:1.28rem; letter-spacing:-.035em; margin:0 }
+p { line-height:1.55; opacity:.85 }
+.intro p { max-width:44ch; font-size:1.1rem }
+.calculator { background:var(--card-bg); border:1px solid var(--card-border); border-radius:20px; backdrop-filter:blur(30px); -webkit-backdrop-filter:blur(30px) }
+.result,.controls { padding:26px 30px }
+.result { border-bottom:1px solid var(--divider) }
+.result h2 { text-transform:uppercase; font-size:.75rem; letter-spacing:.08em; font-weight:500 }
+.readout { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin:8px 0 16px; font-variant-numeric:tabular-nums }
+.readout strong { font-size:clamp(2.6rem,6vw,4.6rem); line-height:1; letter-spacing:-.065em }
+.readout span { opacity:.65 }
+.meter { background:var(--card-border); border-radius:6px; height:5px; overflow:hidden }
+.meter i { display:block; width:0; height:100%; background:var(--text-color) }
+#status { margin:12px 0 0; font-size:.9rem; min-height:1.5em }
+label { display:block; font-size:.87rem; font-weight:550; margin-bottom:8px }
+.device-control { display:grid; grid-template-columns:1fr 82px; gap:20px; align-items:center; margin-bottom:20px }
+input,select,button { font:inherit; accent-color:var(--text-color) }
+input[type="number"],select { color:inherit; background:var(--bg-color); border:1px solid var(--card-border); border-radius:12px; padding:0 12px; height:44px; width:100%; font-size:.95rem }
+input[type="range"] { width:100%; margin:0; min-height:44px }
+.grid { display:grid; grid-template-columns:1fr 1fr; gap:16px }
+.hint { font-size:.82rem; margin:10px 0 12px }
+.switch { display:flex; align-items:center; gap:10px; min-height:44px; margin:0; cursor:pointer; font-weight:400 }
+.switch input { width:17px; height:17px }
+.breakdown { margin:32px 0 }
+dl { margin:12px 0 20px }
+dl div { display:flex; justify-content:space-between; padding:11px 0; border-bottom:1px solid var(--divider) }
+dd { font-variant-numeric:tabular-nums; font-weight:600 }
+#download { min-height:44px; border:0; border-radius:30px; padding:0 20px; background:var(--btn-bg); color:var(--btn-text); font-weight:550; cursor:pointer }
+#download:disabled { opacity:.45 }
+details { border-top:1px solid var(--divider); padding-top:8px; font-size:.88rem }
+summary { cursor:pointer; line-height:44px; font-weight:600 }
+footer { margin-top:38px; font-size:.8rem; opacity:.55 }
+:focus-visible { outline:2px solid currentColor; outline-offset:3px }
+@media(max-width:900px) { .header-nav { background:var(--bg-color); padding-block:10px } }
+@media(max-width:600px) { main { padding:96px 20px 40px } .result,.controls { padding:24px } .grid { grid-template-columns:1fr } }
+@media(max-width:380px) { h1 { font-size:2rem } }
+@media(prefers-reduced-motion:no-preference) { .intro,.calculator { animation:arrive .8s cubic-bezier(.25,1,.5,1) both } @keyframes arrive { from { opacity:0;transform:translateY(16px) } to { opacity:1;transform:translateY(0) } } }
+</style></head>
+<body><header class="header-nav"><a href="#" class="logo" id="logo-refresh" title="Reload">Sikorski AI Research Lab</a><button id="theme-toggle" class="theme-toggle" aria-label="Toggle Theme">
+    <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path class="sun-path"
+            d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z">
+        </path>
+    </svg>
+</button></header>
+<main><section class="intro">
+<a class="source" href="https://github.com/nostr-protocol/nips/pull/2566">Nostr proposal #2566 ↗</a>
+<h1>Event size calculator</h1><p>See how many bytes a key-state update takes as you add devices to one Nostr identity.</p></section>
+<noscript>Enable JavaScript to calculate a fixture, or run the Node CLI.</noscript>
+<section class="calculator" aria-label="Key-state size calculator">
+<div class="result" role="status" aria-live="polite" aria-atomic="true">
+<h2>Complete message</h2><div class="readout"><strong id="total">—</strong><span>bytes</span></div>
+<div class="meter" aria-hidden="true"><i id="fill"></i></div><p id="status"></p></div>
+<div class="controls"><label for="devices">Authorized devices</label>
+<div class="device-control"><input id="slider" type="range" min="0" max="1000" value="30" aria-label="Authorized devices slider"><input type="number" id="devices" min="0" max="1000" step="1" value="30" required></div>
+<div class="grid"><div><label for="root">Cold root algorithm</label><select id="root"><option value="ml-dsa-87">ML-DSA-87</option><option value="slh-dsa-128s">SLH-DSA-128s</option></select></div>
+<div><label for="limit">Message limit (bytes)</label><input id="limit" type="number" min="0" step="1" value="65535" placeholder="Unknown"></div></div>
+<p class="hint">65,535 is an example NIP-11 limit. Clear it for an unknown budget.</p>
+<label class="switch"><input type="checkbox" id="expiry" checked>Include device expirations</label>
+<label class="switch"><input type="checkbox" id="next" checked>Include next-root commitment</label></div></section>
+<section class="breakdown"><h2>What goes on the wire</h2>
+<dl><div><dt>Event JSON</dt><dd id="event-size">—</dd></div><div><dt>Publish wrapper</dt><dd id="overhead">—</dd></div><div><dt>Event tags</dt><dd id="tag-count">—</dd></div></dl>
+<button id="download" type="button" disabled>Download measured JSON ↓</button></section>
+<details><summary>Fixture assumptions and sources</summary><p>Each device adds an ML-DSA-44 public key. This Phase 1 example uses X-Wing, sequence 4, compact UTF-8 JSON and length-correct synthetic keys and signatures. It includes the legacy event ID and signature. The optional expiry is ten digits.</p>
+<p>The count covers the entire <code>["EVENT", event]</code> message. WebSocket headers, compression, signature validity and relay policy are outside this measurement. The download contains exactly the counted bytes.</p>
+<p><a href="https://github.com/erskingardner/nips/blob/29f766c964b6e94514cd1d0cf3ab86db3c4f1dfc/XX.md#single-replaceable-key-state-event-no-relay-chains">Draft 29f766c</a> · <a href="https://github.com/nostr-protocol/nips/blob/master/11.md">NIP-11 relay limits</a></p></details>
+<footer>Independent draft measurement · Sikorski AI Research Lab</footer></main>
+<script type="module">// Sizes and tag names from XX.md at this revision. All serialized values are public fixtures.
+export const revision = '29f766c964b6e94514cd1d0cf3ab86db3c4f1dfc';
+export const roots = Object.freeze({
+  'ml-dsa-87': { keyBytes: 2592, signatureBytes: 4627 },
+  'slh-dsa-128s': { keyBytes: 32, signatureBytes: 7856 }
+});
+export const defaults = Object.freeze({
+  devices: 30, root: 'ml-dsa-87', expiry: true, nextRoot: true, limit: null
+});
+export const maxDevices = 1000; // Bound fixture allocation in the interactive calculator.
+const encoder = new TextEncoder();
+function zeroBase64(bytes) {
+  const padding = (3 - bytes % 3) % 3;
+  return 'A'.repeat(4 * Math.ceil(bytes / 3) - padding) + '='.repeat(padding);
+}
+export function measure(options = {}) {
+  const { devices, root, expiry, nextRoot, limit } = { ...defaults, ...options };
+  if (!Number.isInteger(devices) || devices < 0 || devices > maxDevices) {
+    throw new RangeError('Device count must be a whole number from 0 to 1000.');
+  }
+  if (!Object.hasOwn(roots, root)) throw new Error('Unknown root algorithm.');
+  if (typeof expiry !== 'boolean' || typeof nextRoot !== 'boolean') throw new Error('Fixture switches must be boolean.');
+  if (limit !== null && (!Number.isSafeInteger(limit) || limit < 0)) {
+    throw new RangeError('Message limit must be a nonnegative safe integer or unknown.');
+  }
+
+  const suite = roots[root];
+  const tags = [
+    ['v', 'nostr-pq/v1'], ['pq_id', '2'.repeat(64)], ['seq', '4'],
+    ['root', root, zeroBase64(suite.keyBytes)]
+  ];
+  if (nextRoot) tags.push(['next_root', '3'.repeat(64)]);
+  tags.push(['kem', 'x-wing', zeroBase64(1216)]);
+  const hotKey = zeroBase64(1312);
+  for (let index = 0; index < devices; index++) {
+    const keyId = index.toString(16).padStart(16, '0');
+    const hot = ['hot', keyId, 'ml-dsa-44', hotKey];
+    if (expiry) hot.push('1796295600');
+    tags.push(hot);
+  }
+  tags.push(['rootsig', root, zeroBase64(suite.signatureBytes)]);
+  const event = {
+    id: '0'.repeat(64), pubkey: '1'.repeat(64), created_at: 1796292000,
+    kind: 10203, tags, content: '', sig: '4'.repeat(128)
+  };
+  const message = JSON.stringify(['EVENT', event]);
+  const eventBytes = encoder.encode(JSON.stringify(event)).length;
+  const messageBytes = encoder.encode(message).length;
+  return {
+    message,
+    report: {
+      revision, devices, root, expiry, nextRoot, eventBytes, messageBytes,
+      wrapperBytes: messageBytes - eventBytes, tags: tags.length, limit,
+      remainingBytes: limit === null ? null : limit - messageBytes,
+      fits: limit === null ? null : messageBytes <= limit
+    }
+  };
+}
+
+(function () {
+    var l = document.getElementById("logo-refresh");
+    if (l) l.addEventListener("click", function (e) {
+        e.preventDefault();
+        try { sessionStorage.setItem("logo-refresh-top", "1") } catch (x) {}
+        if (window.scrollY < 2) { location.reload(); return }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        var waited = 0, iv = setInterval(function () {
+            waited += 50;
+            if (window.scrollY < 2 || waited > 1500) { clearInterval(iv); location.reload() }
+        }, 50);
+    });
+    try {
+        if (sessionStorage.getItem("logo-refresh-top")) {
+            sessionStorage.removeItem("logo-refresh-top");
+            if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+            window.scrollTo(0, 0);
+            setTimeout(function () { window.scrollTo(0, 0); history.scrollRestoration = "auto" }, 0);
+        }
+    } catch (x) {}
+})();
+const themeIcon = document.getElementById('theme-icon');
+const sunPath = themeIcon.querySelector('path').getAttribute('d');
+const moonPath = 'M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z';
+const prefersDark = matchMedia('(prefers-color-scheme: dark)');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let manualTheme = false;
+try { manualTheme = !!localStorage.getItem('theme'); } catch {}
+function applyTheme(dark, animate) {
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#000000' : '#f5f5f7';
+  themeIcon.querySelector('path').setAttribute('d', dark ? sunPath : moonPath);
+  if (animate && !reducedMotion.matches) themeIcon.animate(
+    [{ transform: "rotate(0deg) scale(0.8)" }, { transform: "rotate(360deg) scale(1)" }],
+    { duration: 600, easing: "cubic-bezier(0.33, 1, 0.68, 1)" }
+  );
+}
+applyTheme(document.documentElement.dataset.theme === 'dark', false);
+document.getElementById('theme-toggle').addEventListener('click', () => {
+  const dark = document.documentElement.dataset.theme !== 'dark';
+  manualTheme = true;
+  try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch {}
+  applyTheme(dark, true);
+});
+prefersDark.addEventListener('change', event => {
+  if (!manualTheme) applyTheme(event.matches, true);
+});
+
+const el = id => document.getElementById(id);
+const format = value => value.toLocaleString('en-US');
+let current;
+function render() {
+  const limit = el('limit');
+  const devices = el('devices');
+  try {
+    if (!devices.validity.valid) throw new Error('Enter a whole device count between 0 and 1,000.');
+    if (!limit.validity.valid) throw new Error('Enter a nonnegative whole-byte limit.');
+    current = measure({
+      devices: devices.valueAsNumber, root: el('root').value,
+      expiry: el('expiry').checked, nextRoot: el('next').checked,
+      limit: limit.value === '' ? null : limit.valueAsNumber
+    });
+    const r = current.report;
+    el('slider').value = r.devices;
+    el('total').textContent = format(r.messageBytes);
+    el('event-size').textContent = format(r.eventBytes) + ' B';
+    el('overhead').textContent = r.wrapperBytes + ' B';
+    el('tag-count').textContent = r.tags;
+    el('fill').style.width = r.limit === null ? '0%' : Math.min(100, 100 * r.messageBytes / r.limit) + '%';
+    el('status').textContent = r.limit === null ? 'Message limit unknown.' : r.fits
+      ? format(r.remainingBytes) + ' bytes remaining in the size budget.'
+      : format(-r.remainingBytes) + ' bytes over the size budget.';
+    el('download').disabled = false;
+  } catch (error) {
+    current = null;
+    for (const id of ['total','event-size','overhead','tag-count']) el(id).textContent = '—';
+    el('fill').style.width = '0%';
+    el('status').textContent = error.message;
+    el('download').disabled = true;
+  }
+}
+el('slider').addEventListener('input', () => { el('devices').value = el('slider').value; render(); });
+for (const id of ['devices','limit','root','expiry','next']) el(id).addEventListener('input', render);
+el('download').addEventListener('click', () => {
+  if (!current) return;
+  const url = URL.createObjectURL(new Blob([current.message], { type:'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'key-state-' + current.report.devices + '-devices.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+render();
+</script></body></html>

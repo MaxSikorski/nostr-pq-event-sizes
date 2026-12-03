@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<script>(function(){var d;try{var s=localStorage.getItem("theme");d=s?s==="dark":matchMedia("(prefers-color-scheme: dark)").matches}catch(e){d=true}document.documentElement.setAttribute("data-theme",d?"dark":"light")})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Nostr PQ · Event size calculator</title>
+<meta name="description" content="Measure a Nostr PR 2566 key-state fixture against a relay message budget.">
+<script>
+if (location.protocol === 'https:') {
+  const font = document.createElement('link');
+  font.rel = 'stylesheet';
+  font.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap';
+  document.head.append(font);
+}
+</script>
+<style>/* EMBED_STYLE */</style></head>
+<body><header class="header-nav"><a href="#" class="logo" id="logo-refresh" title="Reload">Sikorski AI Research Lab</a><button id="theme-toggle" class="theme-toggle" aria-label="Toggle Theme">
+    <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path class="sun-path"
+            d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z">
+        </path>
+    </svg>
+</button></header>
+<main><section class="intro">
+<a class="source" href="https://github.com/nostr-protocol/nips/pull/2566">Nostr proposal #2566 ↗</a>
+<h1>Event size calculator</h1><p>See how many bytes a key-state update takes as you add devices to one Nostr identity.</p></section>
+<noscript>Enable JavaScript to calculate a fixture, or run the Node CLI.</noscript>
+<section class="calculator" aria-label="Key-state size calculator">
+<div class="result" role="status" aria-live="polite" aria-atomic="true">
+<h2>Complete message</h2><div class="readout"><strong id="total">—</strong><span>bytes</span></div>
+<div class="meter" aria-hidden="true"><i id="fill"></i></div><p id="status"></p></div>
+<div class="controls"><label for="devices">Authorized devices</label>
+<div class="device-control"><input id="slider" type="range" min="0" max="1000" value="30" aria-label="Authorized devices slider"><input type="number" id="devices" min="0" max="1000" step="1" value="30" required></div>
+<div class="grid"><div><label for="root">Cold root algorithm</label><select id="root"><option value="ml-dsa-87">ML-DSA-87</option><option value="slh-dsa-128s">SLH-DSA-128s</option></select></div>
+<div><label for="limit">Message limit (bytes)</label><input id="limit" type="number" min="0" step="1" value="65535" placeholder="Unknown"></div></div>
+<p class="hint">65,535 is an example NIP-11 limit. Clear it for an unknown budget.</p>
+<label class="switch"><input type="checkbox" id="expiry" checked>Include device expirations</label>
+<label class="switch"><input type="checkbox" id="next" checked>Include next-root commitment</label></div></section>
+<section class="breakdown"><h2>What goes on the wire</h2>
+<dl><div><dt>Event JSON</dt><dd id="event-size">—</dd></div><div><dt>Publish wrapper</dt><dd id="overhead">—</dd></div><div><dt>Event tags</dt><dd id="tag-count">—</dd></div></dl>
+<button id="download" type="button" disabled>Download measured JSON ↓</button></section>
+<details><summary>Fixture assumptions and sources</summary><p>Each device adds an ML-DSA-44 public key. This Phase 1 example uses X-Wing, sequence 4, compact UTF-8 JSON and length-correct synthetic keys and signatures. It includes the legacy event ID and signature. The optional expiry is ten digits.</p>
+<p>The count covers the entire <code>["EVENT", event]</code> message. WebSocket headers, compression, signature validity and relay policy are outside this measurement. The download contains exactly the counted bytes.</p>
+<p><a href="https://github.com/erskingardner/nips/blob/29f766c964b6e94514cd1d0cf3ab86db3c4f1dfc/XX.md#single-replaceable-key-state-event-no-relay-chains">Draft 29f766c</a> · <a href="https://github.com/nostr-protocol/nips/blob/master/11.md">NIP-11 relay limits</a></p></details>
+<footer>Independent draft measurement · Sikorski AI Research Lab</footer></main>
+<script type="module">/* EMBED_SCRIPT */</script></body></html>
