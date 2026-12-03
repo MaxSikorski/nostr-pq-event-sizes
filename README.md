@@ -4,6 +4,8 @@ Measure the exact UTF-8 byte count of a synthetic key-state update modeled on [N
 
 ## Open the calculator
 
+### [Open the event size calculator](https://maxsikorski.github.io/nostr-pq-event-sizes/)
+
 Open **docs/index.html** in a modern browser. It is self-contained and works offline. Change the number of devices, cold root algorithm, device expiry fields, next-root commitment or relay byte limit. Download the measured JSON to inspect every byte. The example budget is 65,535 bytes. Clear it if the relay has no advertised limit.
 
 ## Run the CLI
@@ -42,10 +44,14 @@ Each additional device in this profile adds 1,807 bytes. This is specific to the
 
 The generated [results](fixtures/results.json) record the profile and revision. Compare the [29-device](fixtures/29-devices.json) and [30-device](fixtures/30-devices.json) messages directly. To reproduce the counts independently, run `wc -c fixtures/*-devices.json`.
 
-## Develop and publish
+## Development
 
-Edit the shared measurement code in `src/size.mjs` or the calculator interface in `web/`. Run `npm run build` and commit both the source and generated files. GitHub Actions runs the tests, checks for stale output and opens the release page in headless Chrome.
+The CLI and browser calculator share the measurement code in `src/size.mjs`. The calculator interface lives in `web/`.
 
-For GitHub Pages, push the project contents to your repository's default branch. In **Settings → Pages → Build and deployment**, select **Deploy from a branch**, the default branch, and **/docs**, then save. GitHub provides the published URL on that screen. The hosted version requests Inter from Google Fonts and falls back to local fonts. All functional assets are embedded, so project subpaths work without configuration.
+After making changes, run `npm run build` and `npm test`. Commit the source changes along with any regenerated files in `docs/` and `fixtures/`.
 
-[Draft key-state example](https://github.com/erskingardner/nips/blob/29f766c964b6e94514cd1d0cf3ab86db3c4f1dfc/XX.md#single-replaceable-key-state-event-no-relay-chains) · [NIP-01 event format](https://github.com/nostr-protocol/nips/blob/master/01.md) · [NIP-11 message limit](https://github.com/nostr-protocol/nips/blob/master/11.md#limitation)
+## References
+
+- [PR #2566 — key-state event example at the measured revision](https://github.com/erskingardner/nips/blob/29f766c964b6e94514cd1d0cf3ab86db3c4f1dfc/XX.md#single-replaceable-key-state-event-no-relay-chains)
+- [NIP-01 — event format](https://github.com/nostr-protocol/nips/blob/master/01.md#events-and-signatures)
+- [NIP-11 — relay limits, including `max_message_length`](https://github.com/nostr-protocol/nips/blob/master/11.md#limitation)
