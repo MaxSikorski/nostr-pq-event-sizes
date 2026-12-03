@@ -144,6 +144,8 @@ footer { margin-top:38px; font-size:.8rem; opacity:.55 }
 @media(max-width:600px) { main { padding:96px 20px 40px } .result,.controls { padding:24px } .grid { grid-template-columns:1fr } }
 @media(max-width:380px) { h1 { font-size:2rem } }
 @media(prefers-reduced-motion:no-preference) { .intro,.calculator { animation:arrive .8s cubic-bezier(.25,1,.5,1) both } @keyframes arrive { from { opacity:0;transform:translateY(16px) } to { opacity:1;transform:translateY(0) } } }
+
+#profile,#retired-field { margin-bottom:20px }
 </style></head>
 <body><header class="header-nav"><a href="#" class="logo" id="logo-refresh" title="Reload">Sikorski AI Research Lab</a><button id="theme-toggle" class="theme-toggle" aria-label="Toggle Theme">
     <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -161,28 +163,47 @@ footer { margin-top:38px; font-size:.8rem; opacity:.55 }
 <div class="result" role="status" aria-live="polite" aria-atomic="true">
 <h2>Complete message</h2><div class="readout"><strong id="total">—</strong><span>bytes</span></div>
 <div class="meter" aria-hidden="true"><i id="fill"></i></div><p id="status"></p></div>
-<div class="controls"><label for="devices">Authorized devices</label>
-<div class="device-control"><input id="slider" type="range" min="0" max="1000" value="30" aria-label="Authorized devices slider"><input type="number" id="devices" min="0" max="1000" step="1" value="30" required></div>
-<div class="grid"><div><label for="root">Cold root algorithm</label><select id="root"><option value="ml-dsa-87">ML-DSA-87</option><option value="slh-dsa-128s">SLH-DSA-128s</option></select></div>
+<div class="controls">
+<label for="profile">Draft revision</label>
+<select id="profile"><option value="revised">Revised · 680c15b</option><option value="original">Original · 29f766c</option></select>
+<label for="devices">Active devices</label>
+<div class="device-control"><input id="slider" type="range" min="0" max="1000" value="30" aria-label="Active devices slider"><input type="number" id="devices" min="0" max="1000" step="1" value="30" required></div>
+<div id="retired-field"><label for="retired">Retired devices retained in this update</label>
+<input id="retired" type="number" min="0" max="1000" step="1" value="0" required></div>
+<div class="grid"><div><label for="root">Cold root algorithm</label><select id="root"></select></div>
 <div><label for="limit">Message limit (bytes)</label><input id="limit" type="number" min="0" step="1" value="65535" placeholder="Unknown"></div></div>
 <p class="hint">65,535 is an example NIP-11 limit. Clear it for an unknown budget.</p>
-<label class="switch"><input type="checkbox" id="expiry" checked>Include device expirations</label>
+<label class="switch"><input type="checkbox" id="expiry" checked>Include active-device expirations</label>
 <label class="switch"><input type="checkbox" id="next" checked>Include next-root commitment</label></div></section>
 <section class="breakdown"><h2>What goes on the wire</h2>
 <dl><div><dt>Event JSON</dt><dd id="event-size">—</dd></div><div><dt>Publish wrapper</dt><dd id="overhead">—</dd></div><div><dt>Event tags</dt><dd id="tag-count">—</dd></div></dl>
 <button id="download" type="button" disabled>Download measured JSON ↓</button></section>
-<details><summary>Fixture assumptions and sources</summary><p>Each device adds an ML-DSA-44 public key. This Phase 1 example uses X-Wing, sequence 4, compact UTF-8 JSON and length-correct synthetic keys and signatures. It includes the legacy event ID and signature. The optional expiry is ten digits.</p>
+<section class="breakdown"><h2>Compare draft defaults</h2>
+<p class="hint" id="comparison-note"></p>
+<dl><div><dt>Original · 29f766c</dt><dd id="old-bytes">—</dd></div>
+<div><dt>Revised · 680c15b</dt><dd id="new-bytes">—</dd></div></dl></section>
+<details><summary>Fixture assumptions and sources</summary><p>Each device adds an ML-DSA-44 public key. This Phase 1 example uses X-Wing, sequence 4, compact UTF-8 JSON and length-correct synthetic keys and signatures. It includes the legacy event ID and signature. The revised profile includes root epoch 0, device status and a ten-digit retirement time for each retained retired key. Optional active expirations are ten digits. Both profiles omit rotation receipts and revoked keys.</p>
 <p>The count covers the entire <code>["EVENT", event]</code> message. WebSocket headers, compression, signature validity and relay policy are outside this measurement. The download contains exactly the counted bytes.</p>
-<p><a href="https://github.com/erskingardner/nips/blob/29f766c964b6e94514cd1d0cf3ab86db3c4f1dfc/XX.md#single-replaceable-key-state-event-no-relay-chains">Draft 29f766c</a> · <a href="https://github.com/nostr-protocol/nips/blob/master/11.md">NIP-11 relay limits</a></p></details>
+<p><a href="https://github.com/erskingardner/nips/blob/29f766c964b6e94514cd1d0cf3ab86db3c4f1dfc/XX.md#single-replaceable-key-state-event-no-relay-chains">Original draft</a> · <a href="https://github.com/erskingardner/nips/blob/680c15b119f42c42ced1659c029f87a2190e75b5/XX.md#single-replaceable-key-state-event-no-relay-chains">Revised draft</a> · <a href="https://github.com/nostr-protocol/nips/blob/master/11.md">NIP-11 relay limits</a></p></details>
 <footer>Independent draft measurement · Sikorski AI Research Lab</footer></main>
-<script type="module">// Sizes and tag names from XX.md at this revision. All serialized values are public fixtures.
-export const revision = '29f766c964b6e94514cd1d0cf3ab86db3c4f1dfc';
+<script type="module">// The first root in each pinned profile is its default.
+export const profiles = Object.freeze({
+  revised: {
+    revision: '680c15b119f42c42ced1659c029f87a2190e75b5',
+    roots: ['slh-dsa-sha2-256s', 'ml-dsa-87']
+  },
+  original: {
+    revision: '29f766c964b6e94514cd1d0cf3ab86db3c4f1dfc',
+    roots: ['ml-dsa-87', 'slh-dsa-128s']
+  }
+});
 export const roots = Object.freeze({
+  'slh-dsa-sha2-256s': { keyBytes: 64, signatureBytes: 29792 },
   'ml-dsa-87': { keyBytes: 2592, signatureBytes: 4627 },
   'slh-dsa-128s': { keyBytes: 32, signatureBytes: 7856 }
 });
 export const defaults = Object.freeze({
-  devices: 30, root: 'ml-dsa-87', expiry: true, nextRoot: true, limit: null
+  devices: 30, retired: 0, profile: 'revised', expiry: true, nextRoot: true, limit: null
 });
 export const maxDevices = 1000; // Bound fixture allocation in the interactive calculator.
 const encoder = new TextEncoder();
@@ -191,11 +212,16 @@ function zeroBase64(bytes) {
   return 'A'.repeat(4 * Math.ceil(bytes / 3) - padding) + '='.repeat(padding);
 }
 export function measure(options = {}) {
-  const { devices, root, expiry, nextRoot, limit } = { ...defaults, ...options };
-  if (!Number.isInteger(devices) || devices < 0 || devices > maxDevices) {
-    throw new RangeError('Device count must be a whole number from 0 to 1000.');
+  const { devices, retired, profile, expiry, nextRoot, limit } = { ...defaults, ...options };
+  if (!Object.hasOwn(profiles, profile)) throw new Error('Choose the original or revised profile.');
+  const { revision, roots: allowedRoots } = profiles[profile];
+  const root = options.root ?? allowedRoots[0];
+  if (!allowedRoots.includes(root)) throw new Error('Root algorithm unavailable in the selected profile.');
+  const revised = profile === 'revised';
+  if (![devices, retired].every(n => Number.isInteger(n) && n >= 0) || devices + retired > maxDevices) {
+    throw new RangeError('Use whole device counts with a combined total from 0 to 1,000.');
   }
-  if (!Object.hasOwn(roots, root)) throw new Error('Unknown root algorithm.');
+  if (!revised && retired !== 0) throw new Error('Retired records require the revised profile.');
   if (typeof expiry !== 'boolean' || typeof nextRoot !== 'boolean') throw new Error('Fixture switches must be boolean.');
   if (limit !== null && (!Number.isSafeInteger(limit) || limit < 0)) {
     throw new RangeError('Message limit must be a nonnegative safe integer or unknown.');
@@ -203,16 +229,22 @@ export function measure(options = {}) {
 
   const suite = roots[root];
   const tags = [
-    ['v', 'nostr-pq/v1'], ['pq_id', '2'.repeat(64)], ['seq', '4'],
-    ['root', root, zeroBase64(suite.keyBytes)]
+    ['v', 'nostr-pq/v1'], ['pq_id', '2'.repeat(64)]
   ];
+  if (revised) tags.push(['root_epoch', '0']);
+  tags.push(['seq', '4'], ['root', root, zeroBase64(suite.keyBytes)]);
   if (nextRoot) tags.push(['next_root', '3'.repeat(64)]);
   tags.push(['kem', 'x-wing', zeroBase64(1216)]);
   const hotKey = zeroBase64(1312);
-  for (let index = 0; index < devices; index++) {
+  for (let index = 0; index < devices + retired; index++) {
     const keyId = index.toString(16).padStart(16, '0');
     const hot = ['hot', keyId, 'ml-dsa-44', hotKey];
-    if (expiry) hot.push('1796295600');
+    if (index < devices) {
+      if (revised) hot.push('active');
+      if (expiry) hot.push('1796295600');
+    } else {
+      hot.push('retired', '1796291900');
+    }
     tags.push(hot);
   }
   tags.push(['rootsig', root, zeroBase64(suite.signatureBytes)]);
@@ -226,7 +258,7 @@ export function measure(options = {}) {
   return {
     message,
     report: {
-      revision, devices, root, expiry, nextRoot, eventBytes, messageBytes,
+      revision, devices, ...(revised ? { retired, totalDevices: devices + retired } : {}), root, expiry, nextRoot, eventBytes, messageBytes,
       wrapperBytes: messageBytes - eventBytes, tags: tags.length, limit,
       remainingBytes: limit === null ? null : limit - messageBytes,
       fits: limit === null ? null : messageBytes <= limit
@@ -288,10 +320,13 @@ let current;
 function render() {
   const limit = el('limit');
   const devices = el('devices');
+  const revised = el('profile').value === 'revised';
   try {
     if (!devices.validity.valid) throw new Error('Enter a whole device count between 0 and 1,000.');
+    if (revised && !el('retired').validity.valid) throw new Error('Enter a whole retired-device count between 0 and 1,000.');
     if (!limit.validity.valid) throw new Error('Enter a nonnegative whole-byte limit.');
     current = measure({
+      profile: el('profile').value, retired: revised ? el('retired').valueAsNumber : 0,
       devices: devices.valueAsNumber, root: el('root').value,
       expiry: el('expiry').checked, nextRoot: el('next').checked,
       limit: limit.value === '' ? null : limit.valueAsNumber
@@ -302,6 +337,14 @@ function render() {
     el('event-size').textContent = format(r.eventBytes) + ' B';
     el('overhead').textContent = r.wrapperBytes + ' B';
     el('tag-count').textContent = r.tags;
+    const shared = { devices:r.devices, expiry:r.expiry, nextRoot:r.nextRoot };
+    const retired = r.retired ?? 0;
+    const originalBytes = measure({ ...shared, profile:'original' }).report.messageBytes;
+    const revisedBytes = measure({ ...shared, profile:'revised', retired }).report.messageBytes;
+    el('old-bytes').textContent = format(originalBytes) + ' B';
+    el('new-bytes').textContent = format(revisedBytes) + ' B';
+    el('comparison-note').textContent = 'Default root for each revision, with ' + r.devices
+      + ' active. The revised row includes ' + retired + ' retired. Both use your expiry and commitment settings.';
     el('fill').style.width = r.limit === null ? '0%' : Math.min(100, 100 * r.messageBytes / r.limit) + '%';
     el('status').textContent = r.limit === null ? 'Message limit unknown.' : r.fits
       ? format(r.remainingBytes) + ' bytes remaining in the size budget.'
@@ -309,22 +352,32 @@ function render() {
     el('download').disabled = false;
   } catch (error) {
     current = null;
-    for (const id of ['total','event-size','overhead','tag-count']) el(id).textContent = '—';
+    for (const id of ['total','event-size','overhead','tag-count','old-bytes','new-bytes']) el(id).textContent = '—';
     el('fill').style.width = '0%';
+    el('comparison-note').textContent = '';
     el('status').textContent = error.message;
     el('download').disabled = true;
   }
 }
 el('slider').addEventListener('input', () => { el('devices').value = el('slider').value; render(); });
-for (const id of ['devices','limit','root','expiry','next']) el(id).addEventListener('input', render);
+for (const id of ['devices','retired','limit','root','expiry','next']) el(id).addEventListener('input', render);
 el('download').addEventListener('click', () => {
   if (!current) return;
   const url = URL.createObjectURL(new Blob([current.message], { type:'application/json' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'key-state-' + current.report.devices + '-devices.json';
+  link.download = 'key-state-' + current.report.revision.slice(0,7) + '-' + current.report.devices + '-active-' + (current.report.retired ?? 0) + '-retired.json';
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
-render();
+function selectProfile() {
+  const profile = el('profile').value;
+  const revised = profile === 'revised';
+  el('retired-field').hidden = !revised;
+  el('retired').disabled = !revised;
+  el('root').replaceChildren(...profiles[profile].roots.map(root => new Option(root.toUpperCase(), root)));
+  render();
+}
+el('profile').addEventListener('change', selectProfile);
+selectProfile();
 </script></body></html>

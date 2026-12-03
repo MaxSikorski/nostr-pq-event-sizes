@@ -32,18 +32,27 @@ if (location.protocol === 'https:') {
 <div class="result" role="status" aria-live="polite" aria-atomic="true">
 <h2>Complete message</h2><div class="readout"><strong id="total">—</strong><span>bytes</span></div>
 <div class="meter" aria-hidden="true"><i id="fill"></i></div><p id="status"></p></div>
-<div class="controls"><label for="devices">Authorized devices</label>
-<div class="device-control"><input id="slider" type="range" min="0" max="1000" value="30" aria-label="Authorized devices slider"><input type="number" id="devices" min="0" max="1000" step="1" value="30" required></div>
-<div class="grid"><div><label for="root">Cold root algorithm</label><select id="root"><option value="ml-dsa-87">ML-DSA-87</option><option value="slh-dsa-128s">SLH-DSA-128s</option></select></div>
+<div class="controls">
+<label for="profile">Draft revision</label>
+<select id="profile"><option value="revised">Revised · 680c15b</option><option value="original">Original · 29f766c</option></select>
+<label for="devices">Active devices</label>
+<div class="device-control"><input id="slider" type="range" min="0" max="1000" value="30" aria-label="Active devices slider"><input type="number" id="devices" min="0" max="1000" step="1" value="30" required></div>
+<div id="retired-field"><label for="retired">Retired devices retained in this update</label>
+<input id="retired" type="number" min="0" max="1000" step="1" value="0" required></div>
+<div class="grid"><div><label for="root">Cold root algorithm</label><select id="root"></select></div>
 <div><label for="limit">Message limit (bytes)</label><input id="limit" type="number" min="0" step="1" value="65535" placeholder="Unknown"></div></div>
 <p class="hint">65,535 is an example NIP-11 limit. Clear it for an unknown budget.</p>
-<label class="switch"><input type="checkbox" id="expiry" checked>Include device expirations</label>
+<label class="switch"><input type="checkbox" id="expiry" checked>Include active-device expirations</label>
 <label class="switch"><input type="checkbox" id="next" checked>Include next-root commitment</label></div></section>
 <section class="breakdown"><h2>What goes on the wire</h2>
 <dl><div><dt>Event JSON</dt><dd id="event-size">—</dd></div><div><dt>Publish wrapper</dt><dd id="overhead">—</dd></div><div><dt>Event tags</dt><dd id="tag-count">—</dd></div></dl>
 <button id="download" type="button" disabled>Download measured JSON ↓</button></section>
-<details><summary>Fixture assumptions and sources</summary><p>Each device adds an ML-DSA-44 public key. This Phase 1 example uses X-Wing, sequence 4, compact UTF-8 JSON and length-correct synthetic keys and signatures. It includes the legacy event ID and signature. The optional expiry is ten digits.</p>
+<section class="breakdown"><h2>Compare draft defaults</h2>
+<p class="hint" id="comparison-note"></p>
+<dl><div><dt>Original · 29f766c</dt><dd id="old-bytes">—</dd></div>
+<div><dt>Revised · 680c15b</dt><dd id="new-bytes">—</dd></div></dl></section>
+<details><summary>Fixture assumptions and sources</summary><p>Each device adds an ML-DSA-44 public key. This Phase 1 example uses X-Wing, sequence 4, compact UTF-8 JSON and length-correct synthetic keys and signatures. It includes the legacy event ID and signature. The revised profile includes root epoch 0, device status and a ten-digit retirement time for each retained retired key. Optional active expirations are ten digits. Both profiles omit rotation receipts and revoked keys.</p>
 <p>The count covers the entire <code>["EVENT", event]</code> message. WebSocket headers, compression, signature validity and relay policy are outside this measurement. The download contains exactly the counted bytes.</p>
-<p><a href="https://github.com/erskingardner/nips/blob/29f766c964b6e94514cd1d0cf3ab86db3c4f1dfc/XX.md#single-replaceable-key-state-event-no-relay-chains">Draft 29f766c</a> · <a href="https://github.com/nostr-protocol/nips/blob/master/11.md">NIP-11 relay limits</a></p></details>
+<p><a href="https://github.com/erskingardner/nips/blob/29f766c964b6e94514cd1d0cf3ab86db3c4f1dfc/XX.md#single-replaceable-key-state-event-no-relay-chains">Original draft</a> · <a href="https://github.com/erskingardner/nips/blob/680c15b119f42c42ced1659c029f87a2190e75b5/XX.md#single-replaceable-key-state-event-no-relay-chains">Revised draft</a> · <a href="https://github.com/nostr-protocol/nips/blob/master/11.md">NIP-11 relay limits</a></p></details>
 <footer>Independent draft measurement · Sikorski AI Research Lab</footer></main>
 <script type="module">/* EMBED_SCRIPT */</script></body></html>

@@ -127,3 +127,5 @@ footer { margin-top:38px; font-size:.8rem; opacity:.55 }
 @media(max-width:600px) { main { padding:96px 20px 40px } .result,.controls { padding:24px } .grid { grid-template-columns:1fr } }
 @media(max-width:380px) { h1 { font-size:2rem } }
 @media(prefers-reduced-motion:no-preference) { .intro,.calculator { animation:arrive .8s cubic-bezier(.25,1,.5,1) both } @keyframes arrive { from { opacity:0;transform:translateY(16px) } to { opacity:1;transform:translateY(0) } } }
+
+#profile,#retired-field { margin-bottom:20px }
